@@ -99,6 +99,7 @@ export function Month({ year, monthIndex, name, holidayMap, vac, onToggle, urlau
             <div
               key={c.key}
               className={classes}
+              data-iso={c.iso}
               title={title}
               onClick={() => {
                 if (c.holiday || c.weekend) return;

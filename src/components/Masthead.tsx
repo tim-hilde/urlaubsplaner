@@ -1,6 +1,7 @@
 import type { BundeslandCode, HolidayStatus } from '../lib/holidays/types';
 import { BundeslandSelect } from './BundeslandSelect';
 import { StatusBadge } from './StatusBadge';
+import { ThemeToggle, type ThemeMode } from './ThemeToggle';
 
 interface MastheadProps {
   year: number;
@@ -9,6 +10,8 @@ interface MastheadProps {
   setState: (s: BundeslandCode) => void;
   quota: number;
   setQuota: (q: number) => void;
+  theme: ThemeMode;
+  setTheme: (t: ThemeMode) => void;
   remaining: number;
   over: number;
   status: HolidayStatus;
@@ -20,7 +23,7 @@ interface MastheadProps {
 const numberFormat = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
 
 export function Masthead(props: MastheadProps) {
-  const { year, setYear, state, setState, quota, setQuota, remaining, over, status, fetchedAt, error, onRefresh } = props;
+  const { year, setYear, state, setState, quota, setQuota, theme, setTheme, remaining, over, status, fetchedAt, error, onRefresh } = props;
   return (
     <header className="masthead">
       <div className="title-row">
@@ -28,7 +31,10 @@ export function Masthead(props: MastheadProps) {
           <h1 className="title">Urlaubs<em>planer</em></h1>
           <p className="title-note">Lokal in deinem Browser</p>
         </div>
-        <StatusBadge status={status} fetchedAt={fetchedAt} error={error} onRefresh={onRefresh} />
+        <div className="title-actions">
+          <ThemeToggle theme={theme} onChange={setTheme} />
+          <StatusBadge status={status} fetchedAt={fetchedAt} error={error} onRefresh={onRefresh} />
+        </div>
       </div>
 
       <div className="strip">

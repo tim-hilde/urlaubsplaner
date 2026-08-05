@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Masthead } from './components/Masthead';
+import type { ThemeMode } from './components/ThemeToggle';
 import { Month } from './components/Month';
 import { Bridges } from './components/Bridges';
 import { Legend } from './components/Legend';
@@ -25,6 +26,7 @@ export function App() {
   const [year, setYear] = useState<number>(() => loadJSON('year', new Date().getFullYear()));
   const [state, setState] = useState<BundeslandCode>(() => loadJSON('state', 'BY' as BundeslandCode));
   const [quota, setQuota] = useState<number>(() => loadJSON('quota', 30));
+  const [theme, setTheme] = useState<ThemeMode>(() => loadJSON<ThemeMode>('theme', 'system'));
   const [vacByYear, setVacByYear] = useState<VacationByYear>(() =>
     normalizeVacationByYear(loadJSON<unknown>('vacByYear', {}))
   );
@@ -32,7 +34,22 @@ export function App() {
   useEffect(() => saveJSON('year', year), [year]);
   useEffect(() => saveJSON('state', state), [state]);
   useEffect(() => saveJSON('quota', quota), [quota]);
+  useEffect(() => saveJSON('theme', theme), [theme]);
   useEffect(() => saveJSON('vacByYear', vacByYear), [vacByYear]);
+
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const apply = () => {
+      const dark = theme === 'dark' || (theme === 'system' && mq.matches);
+      document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    };
+    apply();
+    if (theme !== 'system') return;
+    const onChange = () => apply();
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, [theme]);
 
   const { data: holidayMap, status, error, fetchedAt, refresh } = useHolidays(year, state);
 
@@ -85,6 +102,55 @@ export function App() {
     });
   }, [yearKey]);
 
+  const paintDay = useCallback((iso: string, paint: 'full' | 'remove') => {
+    setVacByYear((prev) => {
+      const cur = { ...(prev[yearKey] ?? {}) };
+      if (paint === 'remove') delete cur[iso];
+      else cur[iso] = 'full' as VacationValue;
+      return { ...prev, [yearKey]: cur };
+    });
+  }, [yearKey]);
+
+  const dragRef = useRef<{ paint: 'full' | 'remove'; lastIso: string; startPainted: boolean } | null>(null);
+  const dragCleanupRef = useRef<(() => void) | null>(null);
+
+  const handleGridPointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    const cell = (e.target as HTMLElement).closest<HTMLElement>('[data-iso]');
+    if (!cell) return;
+    // A pointerup can be missed when releasing outside the window — drop stale listeners.
+    dragCleanupRef.current?.();
+    const startIso = cell.dataset.iso ?? '';
+    dragRef.current = { paint: vac[startIso] ? 'remove' : 'full', lastIso: startIso, startPainted: false };
+
+    const onMove = (ev: PointerEvent) => {
+      const drag = dragRef.current;
+      if (!drag || (ev.buttons & 1) === 0) return;
+      const el = document.elementFromPoint(ev.clientX, ev.clientY) as HTMLElement | null;
+      const target = el?.closest<HTMLElement>('[data-iso]');
+      if (!target) return;
+      const targetIso = target.dataset.iso ?? '';
+      if (targetIso === drag.lastIso) return;
+      if (!drag.startPainted) {
+        paintDay(startIso, drag.paint);
+        drag.startPainted = true;
+      }
+      paintDay(targetIso, drag.paint);
+      drag.lastIso = targetIso;
+    };
+    const onEnd = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onEnd);
+      window.removeEventListener('pointercancel', onEnd);
+      dragRef.current = null;
+      dragCleanupRef.current = null;
+    };
+
+    dragCleanupRef.current = onEnd;
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onEnd);
+    window.addEventListener('pointercancel', onEnd);
+  }, [vac, paintDay]);
+
   const resetYear = useCallback(() => {
     if (!confirm(`Urlaubstage für ${year} löschen?`)) return;
     setVacByYear((prev) => {
@@ -109,6 +175,8 @@ export function App() {
         setState={setState}
         quota={quota}
         setQuota={setQuota}
+        theme={theme}
+        setTheme={setTheme}
         remaining={remaining}
         over={over}
         status={status}
@@ -123,7 +191,7 @@ export function App() {
 
       <div className="grid-section-title">Jahr · {year}</div>
 
-      <div className="year-grid">
+      <div className="year-grid" onPointerDown={handleGridPointerDown}>
         {MONTH_NAMES.map((name, mi) => (
           <Month
             key={mi}
