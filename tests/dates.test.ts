@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isoOf, dowMonFirst, addDays, todayISO } from '../src/lib/dates';
+import { isoOf, dowMonFirst, addDays, rangeIsos, todayISO } from '../src/lib/dates';
 
 describe('isoOf', () => {
   it('pads month and day to two digits', () => {
@@ -30,6 +30,31 @@ describe('addDays', () => {
     const d = new Date(2026, 0, 1);
     addDays(d, 5);
     expect(d.getDate()).toBe(1);
+  });
+});
+
+describe('rangeIsos', () => {
+  it('returns inclusive contiguous days forward', () => {
+    expect(rangeIsos('2026-02-11', '2026-02-18')).toEqual([
+      '2026-02-11', '2026-02-12', '2026-02-13', '2026-02-14',
+      '2026-02-15', '2026-02-16', '2026-02-17', '2026-02-18',
+    ]);
+  });
+
+  it('handles reverse direction', () => {
+    expect(rangeIsos('2026-02-18', '2026-02-15')).toEqual([
+      '2026-02-18', '2026-02-17', '2026-02-16', '2026-02-15',
+    ]);
+  });
+
+  it('returns a single entry for equal bounds', () => {
+    expect(rangeIsos('2026-02-11', '2026-02-11')).toEqual(['2026-02-11']);
+  });
+
+  it('crosses month and year boundaries', () => {
+    expect(rangeIsos('2026-12-30', '2027-01-02')).toEqual([
+      '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02',
+    ]);
   });
 });
 

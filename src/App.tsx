@@ -6,7 +6,7 @@ import { Bridges } from './components/Bridges';
 import { Legend } from './components/Legend';
 import { useHolidays } from './lib/holidays/useHolidays';
 import { computeBridges } from './lib/bridges';
-import { dowMonFirst } from './lib/dates';
+import { dowMonFirst, rangeIsos } from './lib/dates';
 import {
   countVacation,
   countVacationPerMonth,
@@ -102,16 +102,21 @@ export function App() {
     });
   }, [yearKey]);
 
-  const paintDay = useCallback((iso: string, paint: 'full' | 'remove') => {
+  const paintRange = useCallback((from: string, to: string, paint: 'full' | 'remove') => {
     setVacByYear((prev) => {
       const cur = { ...(prev[yearKey] ?? {}) };
-      if (paint === 'remove') delete cur[iso];
-      else cur[iso] = 'full' as VacationValue;
+      for (const iso of rangeIsos(from, to)) {
+        const [y, m, d] = iso.split('-').map(Number);
+        const dt = new Date(y, m - 1, d);
+        if (dowMonFirst(dt) >= 5 || holidayMap.has(iso)) continue;
+        if (paint === 'remove') delete cur[iso];
+        else cur[iso] = 'full' as VacationValue;
+      }
       return { ...prev, [yearKey]: cur };
     });
-  }, [yearKey]);
+  }, [yearKey, holidayMap]);
 
-  const dragRef = useRef<{ paint: 'full' | 'remove'; lastIso: string; startPainted: boolean } | null>(null);
+  const dragRef = useRef<{ paint: 'full' | 'remove'; lastIso: string } | null>(null);
   const dragCleanupRef = useRef<(() => void) | null>(null);
 
   const handleGridPointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
@@ -120,7 +125,7 @@ export function App() {
     // A pointerup can be missed when releasing outside the window — drop stale listeners.
     dragCleanupRef.current?.();
     const startIso = cell.dataset.iso ?? '';
-    dragRef.current = { paint: vac[startIso] ? 'remove' : 'full', lastIso: startIso, startPainted: false };
+    dragRef.current = { paint: vac[startIso] ? 'remove' : 'full', lastIso: startIso };
 
     const onMove = (ev: PointerEvent) => {
       const drag = dragRef.current;
@@ -130,11 +135,7 @@ export function App() {
       if (!target) return;
       const targetIso = target.dataset.iso ?? '';
       if (targetIso === drag.lastIso) return;
-      if (!drag.startPainted) {
-        paintDay(startIso, drag.paint);
-        drag.startPainted = true;
-      }
-      paintDay(targetIso, drag.paint);
+      paintRange(startIso, targetIso, drag.paint);
       drag.lastIso = targetIso;
     };
     const onEnd = () => {
@@ -149,7 +150,7 @@ export function App() {
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onEnd);
     window.addEventListener('pointercancel', onEnd);
-  }, [vac, paintDay]);
+  }, [vac, paintRange]);
 
   const resetYear = useCallback(() => {
     if (!confirm(`Urlaubstage für ${year} löschen?`)) return;

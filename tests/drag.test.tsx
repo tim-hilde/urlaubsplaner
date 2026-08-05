@@ -44,8 +44,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('drag selection (paint mode)', () => {
-  it('fills all days in the drag path when starting on an empty day', async () => {
+describe('drag selection (range mode)', () => {
+  it('fills the range between start and drag target', async () => {
     seed(2026, {});
     render(<App />);
     stubElementFromPoint({
@@ -66,7 +66,41 @@ describe('drag selection (paint mode)', () => {
     });
   });
 
-  it('removes days in the drag path when starting on a marked day', async () => {
+  it('marks every day between two weeks, not just the cells crossed', async () => {
+    seed(2026, {});
+    render(<App />);
+    stubElementFromPoint({ '100,100': '2026-02-11', '200,100': '2026-02-18' });
+
+    fireEvent.pointerDown(getCell('2026-02-11'), { clientX: 100, clientY: 100, pointerId: 1 });
+    fireEvent.pointerMove(window, { clientX: 200, clientY: 100, buttons: 1 });
+    fireEvent.pointerUp(window, { clientX: 200, clientY: 100 });
+
+    await waitFor(() => {
+      for (const iso of ['2026-02-11', '2026-02-12', '2026-02-13', '2026-02-16', '2026-02-17', '2026-02-18']) {
+        expectUrlaub(iso, true);
+      }
+    });
+    expectUrlaub('2026-02-14', false);
+    expectUrlaub('2026-02-15', false);
+  });
+
+  it('handles dragging in reverse direction', async () => {
+    seed(2026, {});
+    render(<App />);
+    stubElementFromPoint({ '100,100': '2026-02-13', '200,100': '2026-02-11' });
+
+    fireEvent.pointerDown(getCell('2026-02-13'), { clientX: 100, clientY: 100, pointerId: 1 });
+    fireEvent.pointerMove(window, { clientX: 200, clientY: 100, buttons: 1 });
+    fireEvent.pointerUp(window, { clientX: 200, clientY: 100 });
+
+    await waitFor(() => {
+      for (const iso of ['2026-02-13', '2026-02-12', '2026-02-11']) {
+        expectUrlaub(iso, true);
+      }
+    });
+  });
+
+  it('removes days in the range when starting on a marked day', async () => {
     seed(2026, { '2026-02-03': 'full', '2026-02-04': 'full' });
     render(<App />);
     stubElementFromPoint({
@@ -87,7 +121,7 @@ describe('drag selection (paint mode)', () => {
     });
   });
 
-  it('skips weekend days in the drag path', async () => {
+  it('skips weekend days inside the range', async () => {
     seed(2026, {});
     render(<App />);
     stubElementFromPoint({
