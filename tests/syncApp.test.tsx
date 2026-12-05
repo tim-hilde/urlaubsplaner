@@ -60,6 +60,7 @@ describe('App sync', () => {
 
   it('pushes an edit', async () => {
     const fake = fakeGitHub();
+    fake.setRemote(await encryptJSON(emptySyncDoc(), PASSWORD, SALT));
     install(fake);
     seed();
 
@@ -80,6 +81,7 @@ describe('App sync', () => {
     seed();
 
     render(<App />);
+    await waitFor(() => expect(fake.apiCalls).toBeGreaterThan(0), { timeout: 4000 });
     fireEvent.click(cell('2026-07-14'));
     release();
 

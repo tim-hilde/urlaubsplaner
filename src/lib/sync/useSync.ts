@@ -28,11 +28,9 @@ export function useSync(getLocal: () => SyncDoc, local: SyncDoc, apply: (doc: Sy
   const [state, setState] = useState<SyncState>(() => ({ status: config ? 'syncing' : 'off' }));
   const engineRef = useRef<SyncEngine | null>(null);
 
-  const onState = useCallback((s: SyncState) => setState((prev) => ({ ...prev, ...s })), []);
-
   useEffect(() => {
     if (!config) return;
-    const engine = createSyncEngine({ config, getLocal, apply, onState });
+    const engine = createSyncEngine({ config, getLocal, apply, onState: setState });
     engineRef.current = engine;
     void engine.pull();
     const onVisibility = () => {
@@ -55,6 +53,8 @@ export function useSync(getLocal: () => SyncDoc, local: SyncDoc, apply: (doc: Sy
 
   const connect = useCallback(
     async (next: SyncConfig): Promise<ConnectResult> => {
+      engineRef.current?.dispose();
+      engineRef.current = null;
       removeKey('syncBase');
       let last: SyncState = { status: 'syncing' };
       const probe = createSyncEngine({
