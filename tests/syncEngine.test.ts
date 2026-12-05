@@ -285,4 +285,35 @@ describe('createSyncEngine', () => {
     expect(fake.puts).toBe(0);
     expect(s.onState).toHaveBeenCalledTimes(statesBeforeDispose);
   });
+  it('recreates the file from local data when it vanished during a conflict', async () => {
+    const fake = fakeGitHub();
+    fake.setRemote(await encrypt(withDays(emptySyncDoc(), A)));
+    install(fake);
+    const s = setup();
+    await s.engine.pull();
+    fake.deleteRemote();
+    s.local = withDays(s.local, B);
+
+    s.engine.schedulePush();
+
+    await vi.waitFor(() => expect(fake.puts).toBe(1));
+    expect(days(s.local)).toEqual([A, B]);
+    expect(days(await remoteDoc(fake))).toEqual([A, B]);
+  });
+
+  it('keeps working after onState throws once', async () => {
+    const fake = fakeGitHub();
+    fake.setRemote(await encrypt(withDays(emptySyncDoc(), A)));
+    install(fake);
+    const s = setup();
+    s.onState.mockImplementationOnce(() => {
+      throw new Error('boom');
+    });
+
+    await expect(s.engine.pull()).resolves.toBeUndefined();
+    await expect(s.engine.pull()).resolves.toBeUndefined();
+
+    expect(s.last()).toMatchObject({ status: 'ok' });
+    expect(days(s.local)).toEqual([A]);
+  });
 });

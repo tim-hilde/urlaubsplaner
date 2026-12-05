@@ -93,6 +93,10 @@ export function fakeGitHub(opts: { repoExists?: boolean; emptyRepo?: boolean } =
       remote.content = content;
       remote.sha = newSha();
     },
+    deleteRemote() {
+      remote.content = null;
+      remote.sha = null;
+    },
     holdNextGet(): () => void {
       let release!: () => void;
       gate = new Promise<void>((resolve) => {

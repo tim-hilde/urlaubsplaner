@@ -101,14 +101,16 @@ export function createSyncEngine(opts: {
         if (!(error instanceof GitHubError && error.kind === 'conflict')) throw error;
       }
       const file = await step(getSyncFile(repo, token));
-      let remote = emptySyncDoc();
-      if (file !== null) {
-        remote = normalizeSyncDoc(await step(decryptJSON(file.content, password)));
-        salt = (file.content as EncryptedFile).kdf.salt;
+      if (file === null) {
+        setBase({ sha: null, doc: emptySyncDoc() });
+        doc = getLocal();
+        continue;
       }
+      const remote = normalizeSyncDoc(await step(decryptJSON(file.content, password)));
+      salt = (file.content as EncryptedFile).kdf.salt;
       applyMerged(mergeDocs(base.doc, getLocal(), remote));
       doc = getLocal();
-      setBase({ sha: file?.sha ?? null, doc: remote });
+      setBase({ sha: file.sha, doc: remote });
     }
     throw new GitHubError('conflict', 409);
   }
@@ -135,7 +137,7 @@ export function createSyncEngine(opts: {
   }
 
   function enqueue(job: () => Promise<void>): Promise<void> {
-    chain = chain.then(async () => {
+    const run = chain.then(async () => {
       if (disposed) return;
       onState({ status: 'syncing', lastSyncedAt });
       try {
@@ -148,6 +150,7 @@ export function createSyncEngine(opts: {
         onState(failureState(error));
       }
     });
+    chain = run.catch(() => {});
     return chain;
   }
 
