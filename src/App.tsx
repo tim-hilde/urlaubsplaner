@@ -15,7 +15,9 @@ import {
 } from './lib/vacation';
 import type { VacationByYear, VacationValue } from './lib/vacation';
 import type { BundeslandCode } from './lib/holidays/types';
-import { loadJSON, saveJSON } from './lib/storage';
+import { DEFAULT_QUOTA, migrateQuota, normalizeQuotaByYear } from './lib/quota';
+import type { QuotaByYear } from './lib/quota';
+import { loadJSON, removeKey, saveJSON } from './lib/storage';
 
 const MONTH_NAMES = [
   'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',
@@ -25,17 +27,28 @@ const MONTH_NAMES = [
 export function App() {
   const [year, setYear] = useState<number>(() => loadJSON('year', new Date().getFullYear()));
   const [state, setState] = useState<BundeslandCode>(() => loadJSON('state', 'BY' as BundeslandCode));
-  const [quota, setQuota] = useState<number>(() => loadJSON('quota', 30));
   const [theme, setTheme] = useState<ThemeMode>(() => loadJSON<ThemeMode>('theme', 'system'));
   const [vacByYear, setVacByYear] = useState<VacationByYear>(() =>
     normalizeVacationByYear(loadJSON<unknown>('vacByYear', {}))
   );
+  const [quotaByYear, setQuotaByYear] = useState<QuotaByYear>(() => {
+    const stored = loadJSON<unknown>('quotaByYear', null);
+    if (stored !== null) return normalizeQuotaByYear(stored);
+    return migrateQuota(
+      loadJSON<unknown>('quota', null),
+      normalizeVacationByYear(loadJSON<unknown>('vacByYear', {})),
+      new Date().getFullYear()
+    );
+  });
 
   useEffect(() => saveJSON('year', year), [year]);
   useEffect(() => saveJSON('state', state), [state]);
-  useEffect(() => saveJSON('quota', quota), [quota]);
   useEffect(() => saveJSON('theme', theme), [theme]);
   useEffect(() => saveJSON('vacByYear', vacByYear), [vacByYear]);
+  useEffect(() => {
+    saveJSON('quotaByYear', quotaByYear);
+    removeKey('quota');
+  }, [quotaByYear]);
 
   useEffect(() => {
     if (typeof window.matchMedia !== 'function') return;
@@ -55,6 +68,7 @@ export function App() {
 
   const yearKey = String(year);
   const vac = vacByYear[yearKey] ?? {};
+  const quota = quotaByYear[yearKey] ?? DEFAULT_QUOTA;
 
   // Cleanup: drop entries that are now weekends/holidays for the active year.
   useEffect(() => {
@@ -175,7 +189,7 @@ export function App() {
         state={state}
         setState={setState}
         quota={quota}
-        setQuota={setQuota}
+        setQuota={(q) => setQuotaByYear((prev) => ({ ...prev, [yearKey]: q }))}
         theme={theme}
         setTheme={setTheme}
         remaining={remaining}
