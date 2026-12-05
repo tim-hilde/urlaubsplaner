@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { SetStateAction } from 'react';
 import { Masthead } from './components/Masthead';
 import type { ThemeMode } from './components/ThemeToggle';
 import { Month } from './components/Month';
@@ -18,28 +19,63 @@ import type { BundeslandCode } from './lib/holidays/types';
 import { DEFAULT_QUOTA, migrateQuota, normalizeQuotaByYear } from './lib/quota';
 import type { QuotaByYear } from './lib/quota';
 import { loadJSON, removeKey, saveJSON } from './lib/storage';
+import type { SyncDoc } from './lib/sync/doc';
+import { sameDoc } from './lib/sync/merge';
+import { useSync } from './lib/sync/useSync';
 
 const MONTH_NAMES = [
   'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',
   'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember',
 ];
 
+function resolve<T>(action: SetStateAction<T>, prev: T): T {
+  return typeof action === 'function' ? (action as (prev: T) => T)(prev) : action;
+}
+
+function loadData(): SyncDoc {
+  const vacByYear = normalizeVacationByYear(loadJSON<unknown>('vacByYear', {}));
+  const stored = loadJSON<unknown>('quotaByYear', null);
+  const quotaByYear =
+    stored !== null
+      ? normalizeQuotaByYear(stored)
+      : migrateQuota(loadJSON<unknown>('quota', null), vacByYear, new Date().getFullYear());
+  return { v: 1, state: loadJSON('state', 'BY' as BundeslandCode), quotaByYear, vacByYear };
+}
+
 export function App() {
   const [year, setYear] = useState<number>(() => loadJSON('year', new Date().getFullYear()));
-  const [state, setState] = useState<BundeslandCode>(() => loadJSON('state', 'BY' as BundeslandCode));
   const [theme, setTheme] = useState<ThemeMode>(() => loadJSON<ThemeMode>('theme', 'system'));
-  const [vacByYear, setVacByYear] = useState<VacationByYear>(() =>
-    normalizeVacationByYear(loadJSON<unknown>('vacByYear', {}))
+  const [data, setData] = useState<SyncDoc>(loadData);
+  const dataRef = useRef(data);
+
+  const updateData = useCallback((fn: (d: SyncDoc) => SyncDoc) => {
+    const next = fn(dataRef.current);
+    if (sameDoc(next, dataRef.current)) return;
+    dataRef.current = next;
+    setData(next);
+  }, []);
+  const getData = useCallback(() => dataRef.current, []);
+  const replaceData = useCallback((doc: SyncDoc) => updateData(() => doc), [updateData]);
+
+  const setState = useCallback(
+    (action: SetStateAction<BundeslandCode>) =>
+      updateData((d) => ({ ...d, state: resolve(action, d.state) })),
+    [updateData]
   );
-  const [quotaByYear, setQuotaByYear] = useState<QuotaByYear>(() => {
-    const stored = loadJSON<unknown>('quotaByYear', null);
-    if (stored !== null) return normalizeQuotaByYear(stored);
-    return migrateQuota(
-      loadJSON<unknown>('quota', null),
-      normalizeVacationByYear(loadJSON<unknown>('vacByYear', {})),
-      new Date().getFullYear()
-    );
-  });
+  const setQuotaByYear = useCallback(
+    (action: SetStateAction<QuotaByYear>) =>
+      updateData((d) => ({ ...d, quotaByYear: resolve(action, d.quotaByYear) })),
+    [updateData]
+  );
+  const setVacByYear = useCallback(
+    (action: SetStateAction<VacationByYear>) =>
+      updateData((d) => ({ ...d, vacByYear: resolve(action, d.vacByYear) })),
+    [updateData]
+  );
+
+  useSync(getData, data, replaceData);
+
+  const { state, quotaByYear, vacByYear } = data;
 
   useEffect(() => saveJSON('year', year), [year]);
   useEffect(() => saveJSON('state', state), [state]);
