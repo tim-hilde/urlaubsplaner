@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { loadJSON, removeKey, saveJSON } from '../storage';
-import type { SyncConfig } from './code';
+import { parseSyncConfig, type SyncConfig } from './code';
 import type { SyncDoc } from './doc';
 import { createSyncEngine, type SyncEngine, type SyncState } from './engine';
 
@@ -15,12 +15,7 @@ export interface UseSync {
 }
 
 function loadConfig(): SyncConfig | null {
-  const raw = loadJSON<unknown>('sync', null);
-  if (!raw || typeof raw !== 'object') return null;
-  const { repo, token, password } = raw as Record<string, unknown>;
-  if (typeof repo !== 'string' || typeof token !== 'string' || typeof password !== 'string') return null;
-  if (!repo || !token || !password) return null;
-  return { repo, token, password };
+  return parseSyncConfig(loadJSON<unknown>('sync', null));
 }
 
 export function useSync(getLocal: () => SyncDoc, local: SyncDoc, apply: (doc: SyncDoc) => void): UseSync {

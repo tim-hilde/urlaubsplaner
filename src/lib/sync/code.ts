@@ -21,16 +21,19 @@ export function encodeSyncCode(c: SyncConfig): string {
   return PREFIX + toBase64Url(JSON.stringify({ repo: c.repo, token: c.token, password: c.password }));
 }
 
+export function parseSyncConfig(raw: unknown): SyncConfig | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const { repo, token, password } = raw as Record<string, unknown>;
+  if (typeof repo !== 'string' || typeof token !== 'string' || typeof password !== 'string') return null;
+  if (!repo || !token || !password || !REPO_PATTERN.test(repo)) return null;
+  return { repo, token, password };
+}
+
 export function decodeSyncCode(code: string): SyncConfig | null {
   const trimmed = code.trim();
   if (!trimmed.startsWith(PREFIX)) return null;
   try {
-    const parsed: unknown = JSON.parse(fromBase64Url(trimmed.slice(PREFIX.length)));
-    if (!parsed || typeof parsed !== 'object') return null;
-    const { repo, token, password } = parsed as Record<string, unknown>;
-    if (typeof repo !== 'string' || typeof token !== 'string' || typeof password !== 'string') return null;
-    if (!repo || !token || !password || !REPO_PATTERN.test(repo)) return null;
-    return { repo, token, password };
+    return parseSyncConfig(JSON.parse(fromBase64Url(trimmed.slice(PREFIX.length))));
   } catch {
     return null;
   }

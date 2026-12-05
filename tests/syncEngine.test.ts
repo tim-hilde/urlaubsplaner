@@ -172,6 +172,22 @@ describe('createSyncEngine', () => {
     expect(s.last()).toEqual({ status: 'offline' });
   });
 
+  it('does not report success when a push has nothing to send', async () => {
+    const fake = fakeGitHub();
+    fake.setRemote(await encrypt(withDays(emptySyncDoc(), A)));
+    install(fake);
+    const s = setup();
+    await s.engine.pull();
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+    await s.engine.pull();
+    expect(s.last().status).toBe('offline');
+
+    s.engine.schedulePush();
+    await wait(50);
+
+    expect(s.last().status).toBe('offline');
+  });
+
   it('does not push when only remote data was applied', async () => {
     const fake = fakeGitHub();
     fake.setRemote(await encrypt(withDays(emptySyncDoc(), A)));

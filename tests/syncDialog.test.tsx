@@ -64,6 +64,24 @@ describe('SyncDialog', () => {
     expect(await screen.findByText('Verbunden mit tim-hilde/urlaubsplaner-data')).toBeTruthy();
   });
 
+  it('shows the sync error in the connected view', () => {
+    const OFFLINE = 'Keine Verbindung – Änderungen werden nachgeholt';
+    const ERROR = 'Zugang abgelehnt – Token prüfen';
+    const cases: [SyncState, string | null][] = [
+      [{ status: 'error', message: ERROR }, ERROR],
+      [{ status: 'offline' }, OFFLINE],
+      [{ status: 'ok', lastSyncedAt }, null],
+    ];
+    for (const [state, text] of cases) {
+      const { element } = dialog({ config, state });
+      const { unmount } = render(element);
+      for (const candidate of [ERROR, OFFLINE]) {
+        expect(screen.queryByText(candidate) !== null).toBe(candidate === text);
+      }
+      unmount();
+    }
+  });
+
   it('rejects an invalid sync code', async () => {
     const user = userEvent.setup();
     const { props, element } = dialog();

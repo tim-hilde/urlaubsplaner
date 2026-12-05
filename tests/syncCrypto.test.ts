@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decodeSyncCode, encodeSyncCode } from '../src/lib/sync/code';
+import { decodeSyncCode, encodeSyncCode, parseSyncConfig } from '../src/lib/sync/code';
 import { DecryptError, decryptJSON, encryptJSON, newSalt } from '../src/lib/sync/crypto';
 import { UnsupportedVersionError } from '../src/lib/sync/doc';
 
@@ -48,6 +48,12 @@ describe('sync code', () => {
     expect(code.startsWith('UP1.')).toBe(true);
     expect(code).toMatch(/^UP1\.[A-Za-z0-9_-]+$/);
     expect(decodeSyncCode('  ' + code + '\n')).toEqual(config);
+  });
+
+  it('rejects invalid configs when parsing', () => {
+    expect(parseSyncConfig({ repo: 'kein-slash', token: 't', password: 'p' })).toBeNull();
+    expect(parseSyncConfig({ repo: 'a/b', token: 't', password: '' })).toBeNull();
+    expect(parseSyncConfig({ repo: 'a/b', token: 't', password: 'p' })).toEqual({ repo: 'a/b', token: 't', password: 'p' });
   });
 
   it('rejects invalid sync codes', () => {

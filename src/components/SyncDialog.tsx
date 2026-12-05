@@ -104,6 +104,10 @@ export function SyncDialog({ config, state, onConnect, onDisconnect, onSyncNow, 
         {state.lastSyncedAt !== undefined && (
           <p className="sync-meta">Zuletzt synchronisiert: {formatLastSynced(state.lastSyncedAt)}</p>
         )}
+        {state.status === 'error' && <p className="sync-error">{state.message}</p>}
+        {state.status === 'offline' && (
+          <p className="sync-error">Keine Verbindung – Änderungen werden nachgeholt</p>
+        )}
         <div className="sync-actions">
           <button type="button" className="sync-btn" onClick={onSyncNow}>Jetzt synchronisieren</button>
           <button type="button" className="sync-btn" onClick={() => setShowCode((v) => !v)}>Sync-Code anzeigen</button>

@@ -168,6 +168,7 @@ export function createSyncEngine(opts: {
       clearTimeout(timer);
       timer = setTimeout(() => {
         timer = undefined;
+        if (pulled && base && sameDoc(getLocal(), base.doc)) return;
         void enqueue(doPush);
       }, debounceMs);
     },
