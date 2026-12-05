@@ -1,6 +1,8 @@
 import type { BundeslandCode, HolidayStatus } from '../lib/holidays/types';
 import { BundeslandSelect } from './BundeslandSelect';
+import type { SyncState } from '../lib/sync/engine';
 import { StatusBadge } from './StatusBadge';
+import { SyncButton } from './SyncButton';
 import { ThemeToggle, type ThemeMode } from './ThemeToggle';
 
 interface MastheadProps {
@@ -18,21 +20,27 @@ interface MastheadProps {
   fetchedAt?: number;
   error?: Error;
   onRefresh: () => void;
+  syncState: SyncState;
+  syncConnected: boolean;
+  onOpenSync: () => void;
 }
 
 const numberFormat = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
 
 export function Masthead(props: MastheadProps) {
-  const { year, setYear, state, setState, quota, setQuota, theme, setTheme, remaining, over, status, fetchedAt, error, onRefresh } = props;
+  const { year, setYear, state, setState, quota, setQuota, theme, setTheme, remaining, over, status, fetchedAt, error, onRefresh, syncState, syncConnected, onOpenSync } = props;
   return (
     <header className="masthead">
       <div className="title-row">
         <div className="title-block">
           <h1 className="title">Urlaubs<em>planer</em></h1>
-          <p className="title-note">Lokal in deinem Browser</p>
+          <p className="title-note">
+            {syncConnected ? 'Verschlüsselt auf GitHub gesichert' : 'Lokal in deinem Browser'}
+          </p>
         </div>
         <div className="title-actions">
           <ThemeToggle theme={theme} onChange={setTheme} />
+          <SyncButton state={syncState} onClick={onOpenSync} />
           <StatusBadge status={status} fetchedAt={fetchedAt} error={error} onRefresh={onRefresh} />
         </div>
       </div>

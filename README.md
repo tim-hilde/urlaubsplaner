@@ -1,6 +1,6 @@
 # Urlaubsplaner
 
-Einfacher Urlaubsplaner für Arbeitnehmer in Deutschland. Jahresansicht mit Feiertagen je Bundesland, halben und ganzen Urlaubstagen, Brückentag-Vorschlägen und Statistik. Läuft komplett im Browser, speichert lokal, keine Anmeldung.
+Einfacher Urlaubsplaner für Arbeitnehmer in Deutschland. Jahresansicht mit Feiertagen je Bundesland, halben und ganzen Urlaubstagen, Brückentag-Vorschlägen und Statistik. Läuft komplett im Browser, speichert lokal, keine Anmeldung. Optional werden die Daten verschlüsselt über ein privates GitHub-Repo zwischen Geräten abgeglichen.
 
 ## Lokal entwickeln
 
@@ -23,7 +23,19 @@ Danach: jeder Push auf `main` triggert den Workflow (`.github/workflows/deploy.y
 
 ## Daten
 
-Alle Eingaben (Jahr, Bundesland, Urlaubsanspruch, geplante Urlaubstage) werden lokal im Browser unter dem `localStorage`-Prefix `urlaubsplaner.v1.` gespeichert. Kein Server, kein Account, keine Cookies.
+Alle Eingaben (Jahr, Bundesland, Urlaubsanspruch pro Jahr, geplante Urlaubstage) werden lokal im Browser unter dem `localStorage`-Prefix `urlaubsplaner.v1.` gespeichert. Kein Server, kein Account, keine Cookies.
+
+Ohne Sync bleibt alles lokal. Mit Sync liegen Bundesland, Urlaubsanspruch und Urlaubstage verschlüsselt (AES-GCM, Schlüssel per PBKDF2 aus deinem Passwort) als `urlaubsplaner.enc.json` in einem privaten GitHub-Repo. Das Passwort verlässt den Browser nie. Jahr, Farbschema und Feiertags-Cache werden nicht synchronisiert.
+
+## Sync einrichten
+
+1. Privates Repo `urlaubsplaner-data` auf GitHub anlegen.
+2. Fine-grained Token anlegen: Repository access „Only select repositories“ → `urlaubsplaner-data`. Permissions → Contents „Read and write“. Expiration „No expiration“.
+3. In der App: Sync → Repo, Token, Passwort → „Einrichten“.
+4. Den angezeigten Sync-Code im Passwort-Manager speichern.
+5. Auf jedem weiteren Gerät: Sync → Sync-Code einfügen → „Verbinden“.
+
+Nach einem gelöschten Browser-Cache reicht der Sync-Code, um alle Daten zurückzuholen.
 
 ## Feiertage
 

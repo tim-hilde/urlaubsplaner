@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { SetStateAction } from 'react';
 import { Masthead } from './components/Masthead';
+import { SyncDialog } from './components/SyncDialog';
 import type { ThemeMode } from './components/ThemeToggle';
 import { Month } from './components/Month';
 import { Bridges } from './components/Bridges';
@@ -73,7 +74,9 @@ export function App() {
     [updateData]
   );
 
-  useSync(getData, data, replaceData);
+  const sync = useSync(getData, data, replaceData);
+  const [syncOpen, setSyncOpen] = useState(false);
+  const closeSync = useCallback(() => setSyncOpen(false), []);
 
   const { state, quotaByYear, vacByYear } = data;
 
@@ -234,7 +237,21 @@ export function App() {
         fetchedAt={fetchedAt}
         error={error}
         onRefresh={refresh}
+        syncState={sync.state}
+        syncConnected={sync.config !== null}
+        onOpenSync={() => setSyncOpen(true)}
       />
+
+      {syncOpen && (
+        <SyncDialog
+          config={sync.config}
+          state={sync.state}
+          onConnect={sync.connect}
+          onDisconnect={sync.disconnect}
+          onSyncNow={sync.syncNow}
+          onClose={closeSync}
+        />
+      )}
 
       <Legend onReset={resetYear} onRefreshHolidays={refresh} />
 
