@@ -1,3 +1,5 @@
+import { base64ToBytes, bytesToBase64 } from './base64';
+
 export interface SyncConfig {
   repo: string;
   token: string;
@@ -8,16 +10,11 @@ const PREFIX = 'UP1.';
 const REPO_PATTERN = /^[\w.-]+\/[\w.-]+$/;
 
 function toBase64Url(text: string): string {
-  let binary = '';
-  for (const byte of new TextEncoder().encode(text)) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return bytesToBase64(new TextEncoder().encode(text)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
 function fromBase64Url(text: string): string {
-  const binary = atob(text.replace(/-/g, '+').replace(/_/g, '/'));
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-  return new TextDecoder().decode(bytes);
+  return new TextDecoder().decode(base64ToBytes(text.replace(/-/g, '+').replace(/_/g, '/')));
 }
 
 export function encodeSyncCode(c: SyncConfig): string {

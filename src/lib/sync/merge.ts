@@ -1,7 +1,6 @@
 import type { BundeslandCode } from '../holidays/types';
 import { emptySyncDoc, type SyncDoc } from './doc';
-import type { QuotaByYear } from '../quota';
-import type { VacationByYear, VacationValue } from '../vacation';
+import type { VacationValue } from '../vacation';
 
 type FlatValue = string | number;
 
@@ -17,19 +16,17 @@ function flat(doc: SyncDoc): Map<string, FlatValue> {
 
 function unflat(values: Map<string, FlatValue>): SyncDoc {
   const doc = emptySyncDoc();
-  const quotaByYear: QuotaByYear = {};
-  const vacByYear: VacationByYear = {};
   for (const [key, value] of values) {
     if (key === 'state') {
       doc.state = value as BundeslandCode;
     } else if (key.startsWith('quota/')) {
-      quotaByYear[key.slice('quota/'.length)] = value as number;
+      doc.quotaByYear[key.slice('quota/'.length)] = value as number;
     } else {
       const [, year, iso] = key.split('/');
-      (vacByYear[year] ??= {})[iso] = value as VacationValue;
+      (doc.vacByYear[year] ??= {})[iso] = value as VacationValue;
     }
   }
-  return { ...doc, quotaByYear, vacByYear };
+  return doc;
 }
 
 export function sameDoc(a: SyncDoc, b: SyncDoc): boolean {
@@ -51,9 +48,7 @@ export function mergeDocs(base: SyncDoc | null, local: SyncDoc, remote: SyncDoc)
   for (const key of keys) {
     let value: FlatValue | undefined;
     if (base === null) value = r.has(key) ? r.get(key) : l.get(key);
-    else if (l.get(key) === b.get(key)) value = r.get(key);
-    else if (r.get(key) === b.get(key)) value = l.get(key);
-    else value = l.get(key);
+    else value = l.get(key) === b.get(key) ? r.get(key) : l.get(key);
     if (value !== undefined) merged.set(key, value);
   }
   return unflat(merged);

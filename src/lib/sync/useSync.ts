@@ -65,11 +65,8 @@ export function useSync(getLocal: () => SyncDoc, local: SyncDoc, apply: (doc: Sy
           last = s;
         },
       });
-      try {
-        await probe.pull();
-      } finally {
-        probe.dispose();
-      }
+      await probe.pull();
+      probe.dispose();
       if (last.status === 'error') return { ok: false, message: last.message ?? '' };
       if (last.status === 'offline') return { ok: false, message: 'Keine Verbindung zu GitHub' };
       saveJSON('sync', next);

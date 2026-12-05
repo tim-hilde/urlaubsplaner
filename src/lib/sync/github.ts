@@ -1,3 +1,5 @@
+import { base64ToBytes, bytesToBase64 } from './base64';
+
 export const SYNC_FILE_PATH = 'urlaubsplaner.enc.json';
 
 export type GitHubErrorKind = 'unauthorized' | 'repo-not-found' | 'conflict' | 'http';
@@ -29,19 +31,6 @@ function headers(token: string): Record<string, string> {
   };
 }
 
-function toBase64(text: string): string {
-  let binary = '';
-  for (const byte of new TextEncoder().encode(text)) binary += String.fromCharCode(byte);
-  return btoa(binary);
-}
-
-function fromBase64(text: string): string {
-  const binary = atob(text.replace(/\s/g, ''));
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-  return new TextDecoder().decode(bytes);
-}
-
 function commonError(response: Response): GitHubError | null {
   const { status } = response;
   if (status === 401) return new GitHubError('unauthorized', status);
@@ -58,7 +47,7 @@ export async function getSyncFile(repo: string, token: string): Promise<RemoteFi
   });
   if (response.ok) {
     const body = await response.json();
-    return { sha: body.sha, content: JSON.parse(fromBase64(body.content)) };
+    return { sha: body.sha, content: JSON.parse(new TextDecoder().decode(base64ToBytes(body.content.replace(/\s/g, '')))) };
   }
   const error = commonError(response);
   if (error) throw error;
@@ -78,7 +67,7 @@ export async function putSyncFile(
 ): Promise<string> {
   const body: Record<string, string> = {
     message: 'Urlaubsplaner-Sync',
-    content: toBase64(JSON.stringify(content)),
+    content: bytesToBase64(new TextEncoder().encode(JSON.stringify(content))),
   };
   if (sha !== null) body.sha = sha;
   const response = await fetch(`${API}${repo}/contents/${SYNC_FILE_PATH}`, {

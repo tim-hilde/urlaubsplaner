@@ -1,3 +1,4 @@
+import { base64ToBytes, bytesToBase64 } from './base64';
 import { UnsupportedVersionError } from './doc';
 
 export interface EncryptedFile {
@@ -16,19 +17,6 @@ export class DecryptError extends Error {
   }
 }
 
-function toBase64(bytes: Uint8Array): string {
-  let binary = '';
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary);
-}
-
-function fromBase64(text: string): Uint8Array<ArrayBuffer> {
-  const binary = atob(text);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-  return bytes;
-}
-
 const keyCache = new Map<string, Promise<CryptoKey>>();
 
 function deriveKey(password: string, salt: string, iterations: number): Promise<CryptoKey> {
@@ -40,7 +28,7 @@ function deriveKey(password: string, salt: string, iterations: number): Promise<
       'deriveKey',
     ]);
     return crypto.subtle.deriveKey(
-      { name: 'PBKDF2', hash: 'SHA-256', salt: fromBase64(salt), iterations },
+      { name: 'PBKDF2', hash: 'SHA-256', salt: base64ToBytes(salt), iterations },
       material,
       { name: 'AES-GCM', length: 256 },
       false,
@@ -53,7 +41,7 @@ function deriveKey(password: string, salt: string, iterations: number): Promise<
 }
 
 export function newSalt(): string {
-  return toBase64(crypto.getRandomValues(new Uint8Array(16)));
+  return bytesToBase64(crypto.getRandomValues(new Uint8Array(16)));
 }
 
 export async function encryptJSON(value: unknown, password: string, salt: string): Promise<EncryptedFile> {
@@ -64,8 +52,8 @@ export async function encryptJSON(value: unknown, password: string, salt: string
   return {
     v: 1,
     kdf: { name: 'PBKDF2', hash: 'SHA-256', iterations: PBKDF2_ITERATIONS, salt },
-    iv: toBase64(iv),
-    ct: toBase64(ct),
+    iv: bytesToBase64(iv),
+    ct: bytesToBase64(ct),
   };
 }
 
@@ -88,7 +76,7 @@ export async function decryptJSON(file: unknown, password: string): Promise<unkn
   }
   try {
     const key = await deriveKey(password, kdf.salt, kdf.iterations);
-    const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromBase64(obj.iv) }, key, fromBase64(obj.ct));
+    const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: base64ToBytes(obj.iv) }, key, base64ToBytes(obj.ct));
     return JSON.parse(new TextDecoder().decode(plain));
   } catch {
     throw new DecryptError();

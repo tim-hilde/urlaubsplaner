@@ -2,7 +2,7 @@ import { loadJSON, saveJSON } from '../storage';
 import type { SyncConfig } from './code';
 import { DecryptError, decryptJSON, encryptJSON, newSalt, type EncryptedFile } from './crypto';
 import { emptySyncDoc, normalizeSyncDoc, UnsupportedVersionError, type SyncDoc } from './doc';
-import { GitHubError, getSyncFile, putSyncFile } from './github';
+import { GitHubError, getSyncFile, putSyncFile, type RemoteFile } from './github';
 import { mergeDocs, sameDoc } from './merge';
 
 export type SyncStatus = 'off' | 'syncing' | 'ok' | 'offline' | 'error';
@@ -69,14 +69,19 @@ export function createSyncEngine(opts: {
     apply(doc);
   }
 
+  async function readRemote(file: RemoteFile): Promise<SyncDoc> {
+    const remote = normalizeSyncDoc(await step(decryptJSON(file.content, password)));
+    salt = (file.content as EncryptedFile).kdf.salt;
+    return remote;
+  }
+
   async function doPull(): Promise<void> {
     const file = await step(getSyncFile(repo, token));
     if (file === null) {
       salt ??= newSalt();
       setBase({ sha: null, doc: emptySyncDoc() });
     } else {
-      const remote = normalizeSyncDoc(await step(decryptJSON(file.content, password)));
-      salt = (file.content as EncryptedFile).kdf.salt;
+      const remote = await readRemote(file);
       if (base?.sha !== file.sha) {
         applyMerged(mergeDocs(base?.doc ?? null, getLocal(), remote));
         setBase({ sha: file.sha, doc: remote });
@@ -87,13 +92,12 @@ export function createSyncEngine(opts: {
 
   async function doPush(): Promise<void> {
     if (!pulled) await doPull();
-    if (!pulled || !base || !salt) return;
+    if (!base || !salt) return;
     let doc = getLocal();
     if (sameDoc(doc, base.doc)) return;
     for (let attempt = 0; attempt < MAX_PUT_ATTEMPTS; attempt++) {
       const content = await step(encryptJSON(doc, password, salt));
       try {
-        alive();
         const sha = await step(putSyncFile(repo, token, content, base.sha));
         setBase({ sha, doc });
         return;
@@ -106,8 +110,7 @@ export function createSyncEngine(opts: {
         doc = getLocal();
         continue;
       }
-      const remote = normalizeSyncDoc(await step(decryptJSON(file.content, password)));
-      salt = (file.content as EncryptedFile).kdf.salt;
+      const remote = await readRemote(file);
       applyMerged(mergeDocs(base.doc, getLocal(), remote));
       doc = getLocal();
       setBase({ sha: file.sha, doc: remote });
