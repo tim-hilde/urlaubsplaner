@@ -207,6 +207,18 @@ export function App() {
     dragCleanupRef.current?.();
     const startIso = cell.dataset.iso ?? '';
 
+    const extendRange = (ev: PointerEvent) => {
+      const drag = dragRef.current;
+      if (!drag || (ev.buttons & 1) === 0) return;
+      const el = document.elementFromPoint(ev.clientX, ev.clientY) as HTMLElement | null;
+      const target = el?.closest<HTMLElement>('[data-iso]');
+      if (!target) return;
+      const targetIso = target.dataset.iso ?? '';
+      if (targetIso === drag.lastIso) return;
+      paintRange(startIso, targetIso, drag.paint);
+      drag.lastIso = targetIso;
+    };
+
     if (isTouch) {
       const startX = e.clientX;
       const startY = e.clientY;
@@ -214,19 +226,11 @@ export function App() {
       touchPressRef.current = true;
 
       const onMove = (ev: PointerEvent) => {
-        const drag = dragRef.current;
-        if (!drag) {
-          if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > LONG_PRESS_SLOP_PX) onEnd();
-          return;
+        if (dragRef.current) {
+          extendRange(ev);
+        } else if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > LONG_PRESS_SLOP_PX) {
+          onEnd();
         }
-        if ((ev.buttons & 1) === 0) return;
-        const el = document.elementFromPoint(ev.clientX, ev.clientY) as HTMLElement | null;
-        const target = el?.closest<HTMLElement>('[data-iso]');
-        if (!target) return;
-        const targetIso = target.dataset.iso ?? '';
-        if (targetIso === drag.lastIso) return;
-        paintRange(startIso, targetIso, drag.paint);
-        drag.lastIso = targetIso;
       };
       const timer = window.setTimeout(() => {
         dragRef.current = { paint, lastIso: startIso };
@@ -255,17 +259,7 @@ export function App() {
 
     dragRef.current = { paint: vac[startIso] ? 'remove' : 'full', lastIso: startIso };
 
-    const onMove = (ev: PointerEvent) => {
-      const drag = dragRef.current;
-      if (!drag || (ev.buttons & 1) === 0) return;
-      const el = document.elementFromPoint(ev.clientX, ev.clientY) as HTMLElement | null;
-      const target = el?.closest<HTMLElement>('[data-iso]');
-      if (!target) return;
-      const targetIso = target.dataset.iso ?? '';
-      if (targetIso === drag.lastIso) return;
-      paintRange(startIso, targetIso, drag.paint);
-      drag.lastIso = targetIso;
-    };
+    const onMove = extendRange;
     const onEnd = () => {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onEnd);
