@@ -52,4 +52,4 @@ Nach einem gelöschten Browser-Cache reicht der Sync-Code, um alle Daten zurück
 - Feiertage und Wochenenden sind nicht klickbar
 - **Brückentage**: Klick auf einen Vorschlag setzt alle dazugehörigen Tage als ganze Urlaubstage; erneuter Klick entfernt sie wieder
 - **Touch-Geräte**: Wischen scrollt nur. Einen Tag etwa eine halbe Sekunde halten, dann ziehen, um einen Zeitraum zu markieren
-- **Schulferien zeigen** (Legende): zeigt unter jedem Tag, an dem mindestens ein Bundesland Schulferien hat, eine Linie; per Hover erscheinen die Bundesländer
+- **Schulferien zeigen** (Legende): zeigt unter jedem Tag, an dem mindestens ein Bundesland Schulferien hat, eine Linie. Je mehr Länder Ferien haben, desto kräftiger die Linie (1–3, 4–9, ab 10 Länder); per Hover erscheinen die Bundesländer
