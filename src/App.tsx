@@ -5,6 +5,7 @@ import { SyncDialog } from './components/SyncDialog';
 import type { ThemeMode } from './components/ThemeToggle';
 import { Month } from './components/Month';
 import { Bridges } from './components/Bridges';
+import { Tooltip } from './components/Tooltip';
 import { Legend } from './components/Legend';
 import { useHolidays } from './lib/holidays/useHolidays';
 import { useSchoolHolidays } from './lib/schoolHolidays/useSchoolHolidays';
@@ -346,6 +347,7 @@ export function App() {
       />
 
       <Bridges bridges={bridges} vac={vac} onApply={applyBridge} />
+      <Tooltip />
 
       <div className="grid-section-title">Jahr · {year}</div>
 
