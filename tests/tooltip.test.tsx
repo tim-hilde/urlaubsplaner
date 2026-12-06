@@ -1,6 +1,7 @@
 import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
+import { Bridges } from '../src/components/Bridges';
 import { Tooltip } from '../src/components/Tooltip';
 
 function tip(): HTMLElement | null {
@@ -75,6 +76,16 @@ describe('Tooltip', () => {
     fireEvent.pointerUp(el, { pointerType: 'mouse', buttons: 0 });
     await waitFor(() => expect(tip()?.textContent).toBe('Neu'));
   });
+
+  it('stays hidden when the mouse leaves right after a click', async () => {
+    const el = renderTarget();
+    hover(el);
+    fireEvent.pointerDown(el, { pointerType: 'mouse', buttons: 1 });
+    fireEvent.pointerUp(el, { pointerType: 'mouse', buttons: 0 });
+    hover(document.body);
+    await act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+    expect(tip()).toBeNull();
+  });
 });
 
 describe('App tooltips', () => {
@@ -85,5 +96,11 @@ describe('App tooltips', () => {
     });
     expect(document.querySelectorAll('[title]')).toHaveLength(0);
     expect(document.querySelectorAll('.day[data-tip]').length).toBeGreaterThan(0);
+  });
+
+  it('bridges describe their state to screen readers', () => {
+    const bridge = { id: 'b', holidayName: 'Tag der Arbeit', bridgeDays: ['2026-05-02'], gain: 3, label: '2. Mai' };
+    const { container } = render(<Bridges bridges={[bridge]} vac={{}} onApply={() => {}} />);
+    expect(container.querySelector('.bridge')?.getAttribute('aria-description')).toBe('Klick zum Eintragen');
   });
 });

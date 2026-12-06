@@ -15,12 +15,14 @@ export function Bridges({ bridges, vac, onApply }: BridgesProps) {
       <div className="bridges-list">
         {bridges.slice(0, 8).map((b) => {
           const applied = b.bridgeDays.every((iso) => vac[iso]);
+          const hint = applied ? 'Bereits eingetragen — Klick zum Entfernen' : 'Klick zum Eintragen';
           return (
             <div
               key={b.id}
               className={'bridge' + (applied ? ' applied' : '')}
               onClick={() => onApply(b.bridgeDays, applied)}
-              data-tip={applied ? 'Bereits eingetragen — Klick zum Entfernen' : 'Klick zum Eintragen'}
+              data-tip={hint}
+              aria-description={hint}
             >
               <span className="b-date">{b.label}</span>
               <span className="b-name">{b.holidayName}</span>

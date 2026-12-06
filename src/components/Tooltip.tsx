@@ -16,6 +16,7 @@ export function Tooltip() {
   useEffect(() => {
     let frame = 0;
     const onOver = (e: PointerEvent) => {
+      cancelAnimationFrame(frame);
       const el = (e.target as Element).closest<HTMLElement>('[data-tip]');
       if (!el || e.pointerType !== 'mouse' || e.buttons !== 0) {
         setTip(null);

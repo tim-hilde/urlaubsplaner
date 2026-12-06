@@ -900,6 +900,7 @@
   background: var(--rot-soft);
   color: var(--gold);
 }
+
 .tip {
   position: fixed;
   left: 0;
@@ -916,7 +917,4 @@
   letter-spacing: 0.02em;
   pointer-events: none;
   z-index: 1000;
-}
-@media (hover: none) {
-  .tip { display: none; }
 }
