@@ -41,7 +41,7 @@ export function SyncButton({ state, onClick }: SyncButtonProps) {
       type="button"
       className="status-badge sync-badge"
       onClick={onClick}
-      title={tooltip}
+      data-tip={tooltip}
       aria-label={tooltip}
     >
       <span className={`dot ${state.status}`} />

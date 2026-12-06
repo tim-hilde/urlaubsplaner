@@ -25,7 +25,7 @@ export function ThemeToggle({ theme, onChange }: ThemeToggleProps) {
       className="theme-toggle"
       onClick={() => onChange(next)}
       aria-label={`Farbschema: ${LABEL[theme]} — klicken für ${LABEL[next]}`}
-      title={`Farbschema: ${LABEL[theme]} — klicken für ${LABEL[next]}`}
+      data-tip={`Farbschema: ${LABEL[theme]} — klicken für ${LABEL[next]}`}
     >
       <span aria-hidden="true">{ICON[theme]}</span>
     </button>

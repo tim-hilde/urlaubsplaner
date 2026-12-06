@@ -20,7 +20,7 @@ export function Bridges({ bridges, vac, onApply }: BridgesProps) {
               key={b.id}
               className={'bridge' + (applied ? ' applied' : '')}
               onClick={() => onApply(b.bridgeDays, applied)}
-              title={applied ? 'Bereits eingetragen — Klick zum Entfernen' : 'Klick zum Eintragen'}
+              data-tip={applied ? 'Bereits eingetragen — Klick zum Entfernen' : 'Klick zum Eintragen'}
             >
               <span className="b-date">{b.label}</span>
               <span className="b-name">{b.holidayName}</span>

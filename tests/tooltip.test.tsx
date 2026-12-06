@@ -1,5 +1,6 @@
-import { fireEvent, render, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { App } from '../src/App';
 import { Tooltip } from '../src/components/Tooltip';
 
 function tip(): HTMLElement | null {
@@ -21,6 +22,8 @@ function hover(el: HTMLElement, init: PointerEventInit = {}) {
 }
 
 beforeEach(() => {
+  localStorage.clear();
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) }));
   class MockPointerEvent extends MouseEvent {
     pointerType: string;
     constructor(type: string, init: PointerEventInit = {}) {
@@ -71,5 +74,16 @@ describe('Tooltip', () => {
     el.dataset.tip = 'Neu';
     fireEvent.pointerUp(el, { pointerType: 'mouse', buttons: 0 });
     await waitFor(() => expect(tip()?.textContent).toBe('Neu'));
+  });
+});
+
+describe('App tooltips', () => {
+  it('the app renders no system tooltips', async () => {
+    localStorage.setItem('urlaubsplaner.v1.year', JSON.stringify(2026));
+    await act(async () => {
+      render(<App />);
+    });
+    expect(document.querySelectorAll('[title]')).toHaveLength(0);
+    expect(document.querySelectorAll('.day[data-tip]').length).toBeGreaterThan(0);
   });
 });

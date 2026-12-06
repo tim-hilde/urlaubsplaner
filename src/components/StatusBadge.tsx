@@ -47,7 +47,7 @@ export function StatusBadge({ status, fetchedAt, error, onRefresh }: StatusBadge
       type="button"
       className="status-badge"
       onClick={onRefresh}
-      title={tooltip}
+      data-tip={tooltip}
       aria-label={tooltip}
     >
       <span className={`dot ${status}`} />

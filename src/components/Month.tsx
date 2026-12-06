@@ -121,7 +121,8 @@ export function Month({ year, monthIndex, name, holidayMap, schoolHolidays, vac,
               key={c.key}
               className={classes}
               data-iso={c.iso}
-              title={title}
+              data-tip={title}
+              aria-description={title}
               onClick={() => {
                 if (c.holiday || c.weekend) return;
                 onToggle(c.iso);

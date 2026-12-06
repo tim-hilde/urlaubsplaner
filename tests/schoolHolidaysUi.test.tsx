@@ -67,7 +67,7 @@ describe('school holidays toggle', () => {
 
     expect(screen.getByRole('button', { name: 'Schulferien ausblenden' })).toBeTruthy();
     await waitFor(() => expect(getCell('2027-03-31').className).toContain('school'));
-    expect(getCell('2027-03-31').title.endsWith('\nSchulferien: Bayern, Berlin')).toBe(true);
+    expect(getCell('2027-03-31').dataset.tip?.endsWith('\nSchulferien: Bayern, Berlin')).toBe(true);
     expect(screen.getByText('Schulferien')).toBeTruthy();
     expect(localStorage.getItem('urlaubsplaner.v1.showSchoolHolidays')).toBe('true');
   });
@@ -110,7 +110,7 @@ describe('school holidays toggle', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Schulferien zeigen' }));
 
     await waitFor(() => expect(getCell('2027-03-31').className).toContain('school'));
-    expect(getCell('2027-03-31').title.endsWith('\nSchulferien in allen Bundesländern')).toBe(true);
+    expect(getCell('2027-03-31').dataset.tip?.endsWith('\nSchulferien in allen Bundesländern')).toBe(true);
   });
 
   it('starts switched on when the preference is stored', async () => {
