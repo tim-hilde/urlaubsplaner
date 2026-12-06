@@ -24,6 +24,9 @@ import type { SyncDoc } from './lib/sync/doc';
 import { sameDoc } from './lib/sync/merge';
 import { useSync } from './lib/sync/useSync';
 
+const LONG_PRESS_MS = 500;
+const LONG_PRESS_SLOP_PX = 10;
+
 const MONTH_NAMES = [
   'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',
   'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember',
@@ -171,13 +174,78 @@ export function App() {
 
   const dragRef = useRef<{ paint: 'full' | 'remove'; lastIso: string } | null>(null);
   const dragCleanupRef = useRef<(() => void) | null>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const touchPressRef = useRef(false);
+  const rangeActiveRef = useRef(false);
+  const suppressClickRef = useRef(false);
+
+  useEffect(() => {
+    const grid = gridRef.current;
+    if (!grid) return;
+    // Must be non-passive and attached before touchstart, or Chrome delivers touchmove as uncancelable.
+    const onTouchMove = (ev: TouchEvent) => {
+      if (rangeActiveRef.current) ev.preventDefault();
+    };
+    grid.addEventListener('touchmove', onTouchMove, { passive: false });
+    return () => grid.removeEventListener('touchmove', onTouchMove);
+  }, []);
 
   const handleGridPointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    suppressClickRef.current = false;
     const cell = (e.target as HTMLElement).closest<HTMLElement>('[data-iso]');
     if (!cell) return;
+    const isTouch = e.pointerType === 'touch';
+    if (isTouch && !e.isPrimary) return;
     // A pointerup can be missed when releasing outside the window — drop stale listeners.
     dragCleanupRef.current?.();
     const startIso = cell.dataset.iso ?? '';
+
+    if (isTouch) {
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const paint = vac[startIso] ? 'remove' : 'full';
+      touchPressRef.current = true;
+
+      const onMove = (ev: PointerEvent) => {
+        const drag = dragRef.current;
+        if (!drag) {
+          if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > LONG_PRESS_SLOP_PX) onEnd();
+          return;
+        }
+        if ((ev.buttons & 1) === 0) return;
+        const el = document.elementFromPoint(ev.clientX, ev.clientY) as HTMLElement | null;
+        const target = el?.closest<HTMLElement>('[data-iso]');
+        if (!target) return;
+        const targetIso = target.dataset.iso ?? '';
+        if (targetIso === drag.lastIso) return;
+        paintRange(startIso, targetIso, drag.paint);
+        drag.lastIso = targetIso;
+      };
+      const timer = window.setTimeout(() => {
+        dragRef.current = { paint, lastIso: startIso };
+        rangeActiveRef.current = true;
+        suppressClickRef.current = true;
+        paintRange(startIso, startIso, paint);
+        navigator.vibrate?.(10);
+      }, LONG_PRESS_MS);
+      function onEnd() {
+        window.clearTimeout(timer);
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onEnd);
+        window.removeEventListener('pointercancel', onEnd);
+        dragRef.current = null;
+        rangeActiveRef.current = false;
+        touchPressRef.current = false;
+        dragCleanupRef.current = null;
+      }
+
+      dragCleanupRef.current = onEnd;
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onEnd);
+      window.addEventListener('pointercancel', onEnd);
+      return;
+    }
+
     dragRef.current = { paint: vac[startIso] ? 'remove' : 'full', lastIso: startIso };
 
     const onMove = (ev: PointerEvent) => {
@@ -204,6 +272,16 @@ export function App() {
     window.addEventListener('pointerup', onEnd);
     window.addEventListener('pointercancel', onEnd);
   }, [vac, paintRange]);
+
+  const handleGridClickCapture = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    if (!suppressClickRef.current) return;
+    suppressClickRef.current = false;
+    e.stopPropagation();
+  }, []);
+
+  const handleGridContextMenu = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    if (touchPressRef.current) e.preventDefault();
+  }, []);
 
   const resetYear = useCallback(() => {
     if (!confirm(`Urlaubstage für ${year} löschen?`)) return;
@@ -258,7 +336,13 @@ export function App() {
 
       <div className="grid-section-title">Jahr · {year}</div>
 
-      <div className="year-grid" onPointerDown={handleGridPointerDown}>
+      <div
+        ref={gridRef}
+        className="year-grid"
+        onPointerDown={handleGridPointerDown}
+        onClickCapture={handleGridClickCapture}
+        onContextMenu={handleGridContextMenu}
+      >
         {MONTH_NAMES.map((name, mi) => (
           <Month
             key={mi}
