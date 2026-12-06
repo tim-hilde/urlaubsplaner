@@ -1,7 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Masthead } from '../src/components/Masthead';
 import { SyncButton } from '../src/components/SyncButton';
 import { SyncDialog } from '../src/components/SyncDialog';
 import { decodeSyncCode, encodeSyncCode, type SyncConfig } from '../src/lib/sync/code';

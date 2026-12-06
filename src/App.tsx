@@ -238,7 +238,6 @@ export function App() {
         error={error}
         onRefresh={refresh}
         syncState={sync.state}
-        syncConnected={sync.config !== null}
         onOpenSync={() => setSyncOpen(true)}
       />
 

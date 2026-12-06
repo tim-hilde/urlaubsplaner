@@ -177,14 +177,6 @@
     transition: color 120ms, border-color 120ms;
   }
   .theme-toggle:hover { color: var(--rot); border-bottom-color: var(--rot); }
-  .title-note {
-    font-family: var(--serif);
-    font-style: italic;
-    font-size: 14px;
-    color: var(--ink-3);
-    margin: 0;
-    letter-spacing: 0.01em;
-  }
 
   /* ===== Inline editors strip ===== */
 

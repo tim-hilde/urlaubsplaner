@@ -21,14 +21,13 @@ interface MastheadProps {
   error?: Error;
   onRefresh: () => void;
   syncState: SyncState;
-  syncConnected: boolean;
   onOpenSync: () => void;
 }
 
 const numberFormat = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
 
 export function Masthead(props: MastheadProps) {
-  const { year, setYear, state, setState, quota, setQuota, theme, setTheme, remaining, over, status, fetchedAt, error, onRefresh, syncState, syncConnected, onOpenSync } = props;
+  const { year, setYear, state, setState, quota, setQuota, theme, setTheme, remaining, over, status, fetchedAt, error, onRefresh, syncState, onOpenSync } = props;
   return (
     <header className="masthead">
       <div className="title-row">
