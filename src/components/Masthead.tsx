@@ -34,9 +34,6 @@ export function Masthead(props: MastheadProps) {
       <div className="title-row">
         <div className="title-block">
           <h1 className="title">Urlaubs<em>planer</em></h1>
-          <p className="title-note">
-            {syncConnected ? 'Verschlüsselt auf GitHub gesichert' : 'Lokal in deinem Browser'}
-          </p>
         </div>
         <div className="title-actions">
           <ThemeToggle theme={theme} onChange={setTheme} />

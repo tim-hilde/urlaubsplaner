@@ -11,10 +11,10 @@ const config: SyncConfig = { repo: 'tim-hilde/urlaubsplaner-data', token: 'tok',
 const lastSyncedAt = new Date(2026, 11, 5, 14, 32).getTime();
 
 beforeEach(() => {
-  HTMLDialogElement.prototype.showModal = function () {
+  HTMLDialogElement.prototype.showModal = function() {
     this.setAttribute('open', '');
   };
-  HTMLDialogElement.prototype.close = function () {
+  HTMLDialogElement.prototype.close = function() {
     this.removeAttribute('open');
     this.dispatchEvent(new Event('close'));
   };
@@ -43,7 +43,7 @@ describe('SyncButton', () => {
       [{ status: 'error', message: 'Token abgelaufen' }, 'sync fehler', 'Token abgelaufen'],
     ];
     for (const [state, text, label] of cases) {
-      const { unmount } = render(<SyncButton state={state} onClick={() => {}} />);
+      const { unmount } = render(<SyncButton state={state} onClick={() => { }} />);
       const button = screen.getByRole('button', { name: label });
       expect(button.textContent).toBe(text);
       unmount();
@@ -118,19 +118,5 @@ describe('SyncDialog', () => {
     const field = screen.getByLabelText('Sync-Code') as HTMLInputElement;
     expect(field.value.startsWith('UP1.')).toBe(true);
     expect(decodeSyncCode(field.value)).toEqual({ repo: config.repo, token: 'tok', password: 'pw' });
-  });
-});
-
-describe('Masthead', () => {
-  it('switches the title note when connected', () => {
-    const props = {
-      year: 2026, setYear: () => {}, state: 'BY' as const, setState: () => {}, quota: 30, setQuota: () => {},
-      theme: 'system' as const, setTheme: () => {}, remaining: 30, over: 0, status: 'fresh' as const,
-      onRefresh: () => {}, syncState: { status: 'ok' } as SyncState, onOpenSync: () => {},
-    };
-    const { rerender } = render(<Masthead {...props} syncConnected />);
-    expect(screen.getByText('Verschlüsselt auf GitHub gesichert')).toBeTruthy();
-    rerender(<Masthead {...props} syncConnected={false} />);
-    expect(screen.getByText('Lokal in deinem Browser')).toBeTruthy();
   });
 });
