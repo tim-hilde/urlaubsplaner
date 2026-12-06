@@ -51,6 +51,13 @@ describe('SyncButton', () => {
 });
 
 describe('SyncDialog', () => {
+  it('tells that GitHub data replaces local data on connect', () => {
+    render(dialog().element);
+    expect(
+      screen.getByText('Liegen auf GitHub schon Daten, ersetzen sie beim Verbinden die Daten auf diesem Gerät.')
+    ).toBeTruthy();
+  });
+
   it('connects with a valid sync code', async () => {
     const user = userEvent.setup();
     const { props, element } = dialog();

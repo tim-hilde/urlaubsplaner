@@ -126,6 +126,9 @@ export function SyncDialog({ config, state, onConnect, onDisconnect, onSyncNow, 
           Deine Daten werden verschlüsselt in einem privaten GitHub-Repo gespeichert. Das Passwort verlässt nie diesen
           Browser.
         </p>
+        <p className="sync-text">
+          Liegen auf GitHub schon Daten, ersetzen sie beim Verbinden die Daten auf diesem Gerät.
+        </p>
         <label className="sync-field">
           <span className="sync-label">Sync-Code</span>
           <input className="sync-input" value={code} onChange={(e) => setCode(e.target.value)} placeholder="UP1.…" />

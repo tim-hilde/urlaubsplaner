@@ -76,6 +76,7 @@ export function createSyncEngine(opts: {
   }
 
   async function doPull(): Promise<void> {
+    const before = getLocal();
     const file = await step(getSyncFile(repo, token));
     if (file === null) {
       salt ??= newSalt();
@@ -83,7 +84,7 @@ export function createSyncEngine(opts: {
     } else {
       const remote = await readRemote(file);
       if (base?.sha !== file.sha) {
-        applyMerged(mergeDocs(base?.doc ?? null, getLocal(), remote));
+        applyMerged(mergeDocs(base?.doc ?? before, getLocal(), remote));
         setBase({ sha: file.sha, doc: remote });
       }
     }

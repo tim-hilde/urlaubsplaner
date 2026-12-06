@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSyncEngine, type SyncEngine, type SyncState } from '../src/lib/sync/engine';
 import { emptySyncDoc, type SyncDoc } from '../src/lib/sync/doc';
 import { decryptJSON, encryptJSON, newSalt } from '../src/lib/sync/crypto';
-import { loadJSON } from '../src/lib/storage';
+import { loadJSON, saveJSON } from '../src/lib/storage';
 import { fakeGitHub } from './helpers/fakeGitHub';
 
 const PASSWORD = 'geheim';
@@ -102,6 +102,19 @@ describe('createSyncEngine', () => {
     expect(fake.puts).toBe(0);
   });
 
+  it('replaces local data with the GitHub file when there is no base', async () => {
+    const fake = fakeGitHub();
+    fake.setRemote(await encrypt(withDays(emptySyncDoc(), B)));
+    install(fake);
+    const s = setup(withDays({ ...emptySyncDoc(), state: 'NW' }, A));
+
+    await s.engine.pull();
+
+    expect(days(s.local)).toEqual([B]);
+    expect(s.local.state).toBe('BY');
+    expect(fake.puts).toBe(0);
+  });
+
   it('merges a stale tab after a 409', async () => {
     const fake = fakeGitHub();
     fake.setRemote(await encrypt(emptySyncDoc()));
@@ -138,6 +151,7 @@ describe('createSyncEngine', () => {
   it('pulls first when pushing before any successful pull', async () => {
     const fake = fakeGitHub();
     fake.setRemote(await encrypt(withDays(emptySyncDoc(), A)));
+    saveJSON('syncBase', { sha: 'stale-sha', doc: emptySyncDoc() });
     install(fake);
     const s = setup(withDays(emptySyncDoc(), B));
 
@@ -241,6 +255,7 @@ describe('createSyncEngine', () => {
   it('gives up after three conflicts', async () => {
     const fake = fakeGitHub();
     fake.setRemote(await encrypt(emptySyncDoc()));
+    saveJSON('syncBase', { sha: fake.remote.sha, doc: emptySyncDoc() });
     let putAttempts = 0;
     vi.stubGlobal('fetch', ((input: RequestInfo | URL, init?: RequestInit) => {
       if (init?.method === 'PUT') {

@@ -39,15 +39,6 @@ describe('mergeDocs', () => {
     expect(merged.vacByYear).toEqual({});
   });
 
-  it('without base, remote wins conflicts and local-only days are kept', () => {
-    const merged = mergeDocs(
-      null,
-      doc({ vacByYear: { '2026': { '2026-07-14': 'half', '2026-09-01': 'full' } } }),
-      doc({ vacByYear: { '2026': { '2026-07-14': 'full' } } })
-    );
-    expect(merged.vacByYear).toEqual({ '2026': { '2026-07-14': 'full', '2026-09-01': 'full' } });
-  });
-
   it('merges quota per year and state', () => {
     const merged = mergeDocs(
       doc({ quotaByYear: { '2026': 30 }, state: 'BY' }),

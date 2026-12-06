@@ -39,16 +39,14 @@ export function sameDoc(a: SyncDoc, b: SyncDoc): boolean {
   return true;
 }
 
-export function mergeDocs(base: SyncDoc | null, local: SyncDoc, remote: SyncDoc): SyncDoc {
-  const b = flat(base ?? emptySyncDoc());
+export function mergeDocs(base: SyncDoc, local: SyncDoc, remote: SyncDoc): SyncDoc {
+  const b = flat(base);
   const l = flat(local);
   const r = flat(remote);
   const keys = new Set([...b.keys(), ...l.keys(), ...r.keys()]);
   const merged = new Map<string, FlatValue>();
   for (const key of keys) {
-    let value: FlatValue | undefined;
-    if (base === null) value = r.has(key) ? r.get(key) : l.get(key);
-    else value = l.get(key) === b.get(key) ? r.get(key) : l.get(key);
+    const value = l.get(key) === b.get(key) ? r.get(key) : l.get(key);
     if (value !== undefined) merged.set(key, value);
   }
   return unflat(merged);
