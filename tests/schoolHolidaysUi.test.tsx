@@ -86,6 +86,24 @@ describe('school holidays toggle', () => {
     expect(schoolRequests()).toBe(1);
   });
 
+  it('grades the line by the number of states with school holidays', async () => {
+    const states = BUNDESLAENDER.map(([code]) => ({ shortName: code }));
+    stubFetch([
+      { startDate: '2027-03-29', endDate: '2027-03-29', type: 'School', subdivisions: states.slice(0, 3) },
+      { startDate: '2027-03-30', endDate: '2027-03-30', type: 'School', subdivisions: states.slice(0, 4) },
+      { startDate: '2027-03-31', endDate: '2027-03-31', type: 'School', subdivisions: states.slice(0, 9) },
+      { startDate: '2027-04-01', endDate: '2027-04-01', type: 'School', subdivisions: states.slice(0, 10) },
+    ]);
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Schulferien zeigen' }));
+
+    await waitFor(() => expect(getCell('2027-03-29').className).toContain('school'));
+    expect(getCell('2027-03-29').className).toContain('school-1');
+    expect(getCell('2027-03-30').className).toContain('school-2');
+    expect(getCell('2027-03-31').className).toContain('school-2');
+    expect(getCell('2027-04-01').className).toContain('school-3');
+  });
+
   it('says so when all 16 states have school holidays on a day', async () => {
     stubFetch(ALL_STATES);
     render(<App />);

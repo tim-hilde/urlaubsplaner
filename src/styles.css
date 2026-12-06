@@ -394,7 +394,9 @@
     touch-action: manipulation;
   }
   .day.empty { cursor: default; }
-  .day.school { box-shadow: inset 0 -2px 0 var(--sf); }
+  .day.school-1 { box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--sf) 55%, transparent); }
+  .day.school-2 { box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--sf) 75%, transparent); }
+  .day.school-3 { box-shadow: inset 0 -3px 0 var(--sf); }
   .day.weekend {
     color: var(--weekend);
     background: var(--we-bg);

@@ -24,6 +24,12 @@ function schoolLine(states: BundeslandCode[] | undefined): string | null {
   return `Schulferien: ${states.map(stateName).join(', ')}`;
 }
 
+function schoolLevel(count: number): 0 | 1 | 2 | 3 {
+  if (count >= 10) return 3;
+  if (count >= 4) return 2;
+  return count > 0 ? 1 : 0;
+}
+
 type Cell =
   | { empty: true; key: string }
   | {
@@ -35,6 +41,7 @@ type Cell =
       holiday: string | null;
       urlaub: 'full' | 'half' | null;
       school: string | null;
+      schoolLevel: 0 | 1 | 2 | 3;
       today: boolean;
     };
 
@@ -59,6 +66,7 @@ export function Month({ year, monthIndex, name, holidayMap, schoolHolidays, vac,
       holiday: holidayMap.get(iso) ?? null,
       urlaub: vac[iso] ?? null,
       school: schoolLine(schoolHolidays.get(iso)),
+      schoolLevel: schoolLevel(schoolHolidays.get(iso)?.length ?? 0),
       today: iso === today,
     });
   }
@@ -93,7 +101,7 @@ export function Month({ year, monthIndex, name, holidayMap, schoolHolidays, vac,
             c.weekend ? 'weekend' : '',
             c.holiday ? 'holiday' : '',
             c.urlaub ? `urlaub ${c.urlaub}` : '',
-            c.school ? 'school' : '',
+            c.schoolLevel ? `school school-${c.schoolLevel}` : '',
             c.today ? 'today' : '',
           ].filter(Boolean).join(' ');
 
