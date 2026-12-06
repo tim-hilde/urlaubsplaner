@@ -1,7 +1,8 @@
+import { rangeIsos } from '../dates';
 import { BUNDESLAENDER } from '../holidays/states';
 import type { BundeslandCode } from '../holidays/types';
 
-export type SchoolHolidayMap = Map<string, BundeslandCode[]>;
+export type SchoolHolidayMap = ReadonlyMap<string, BundeslandCode[]>;
 
 interface RawEntry {
   startDate?: unknown;
@@ -19,16 +20,12 @@ function isGeneralSchoolEntry(groups: unknown): boolean {
   return groups.some((g) => typeof g?.code === 'string' && g.code.endsWith('-ABS'));
 }
 
-function toDay(iso: string): number {
-  return Date.parse(`${iso}T00:00:00Z`);
-}
-
 export function parseSchoolHolidays(raw: unknown, year: number): SchoolHolidayMap {
   if (!Array.isArray(raw)) {
     throw new Error('Unexpected response shape: expected array');
   }
-  const yearStart = toDay(`${year}-01-01`);
-  const yearEnd = toDay(`${year}-12-31`);
+  const yearStart = `${year}-01-01`;
+  const yearEnd = `${year}-12-31`;
   const found = new Map<string, Set<BundeslandCode>>();
 
   for (const item of raw as RawEntry[]) {
@@ -43,10 +40,10 @@ export function parseSchoolHolidays(raw: unknown, year: number): SchoolHolidayMa
       .filter((c): c is BundeslandCode => STATE_ORDER.includes(c));
     if (states.length === 0) continue;
 
-    const from = Math.max(toDay(startDate), yearStart);
-    const to = Math.min(toDay(endDate), yearEnd);
-    for (let t = from; t <= to; t += 86_400_000) {
-      const iso = new Date(t).toISOString().slice(0, 10);
+    const from = startDate > yearStart ? startDate : yearStart;
+    const to = endDate < yearEnd ? endDate : yearEnd;
+    if (from > to) continue;
+    for (const iso of rangeIsos(from, to)) {
       let set = found.get(iso);
       if (!set) {
         set = new Set();
@@ -56,7 +53,7 @@ export function parseSchoolHolidays(raw: unknown, year: number): SchoolHolidayMa
     }
   }
 
-  const result: SchoolHolidayMap = new Map();
+  const result = new Map<string, BundeslandCode[]>();
   for (const [iso, set] of found) {
     result.set(iso, STATE_ORDER.filter((code) => set.has(code)));
   }

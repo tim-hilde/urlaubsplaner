@@ -12,7 +12,7 @@ function cacheKey(year: number): string {
 export function readSchoolHolidayCache(year: number): SchoolHolidayMap | null {
   const raw = loadJSON<unknown>(cacheKey(year), null);
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
-  const map: SchoolHolidayMap = new Map();
+  const map = new Map<string, BundeslandCode[]>();
   for (const [iso, codes] of Object.entries(raw as Record<string, unknown>)) {
     if (!Array.isArray(codes)) continue;
     const valid = codes.filter(

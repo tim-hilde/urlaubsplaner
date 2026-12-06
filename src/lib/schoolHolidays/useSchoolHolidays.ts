@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import type { BundeslandCode } from '../holidays/types';
 import { fetchSchoolHolidays, type SchoolHolidayMap } from './api';
 import { readSchoolHolidayCache, writeSchoolHolidayCache } from './cache';
 
@@ -7,7 +8,7 @@ interface State {
   data: SchoolHolidayMap;
 }
 
-const EMPTY: SchoolHolidayMap = new Map();
+const EMPTY: SchoolHolidayMap = new Map<string, BundeslandCode[]>();
 
 export function useSchoolHolidays(year: number, enabled: boolean): SchoolHolidayMap {
   const [state, setState] = useState<State | null>(null);
