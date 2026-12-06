@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readSchoolHolidayCache, writeSchoolHolidayCache } from '../src/lib/schoolHolidays/cache';
 import { useSchoolHolidays } from '../src/lib/schoolHolidays/useSchoolHolidays';
@@ -59,12 +59,15 @@ describe('useSchoolHolidays', () => {
 
   it('shows cached data when fetch fails', async () => {
     writeSchoolHolidayCache(2027, new Map<string, BundeslandCode[]>([['2027-03-29', ['SN']]]));
-    const fetchMock = vi.fn(async () => {
-      throw new Error('offline');
-    });
+    const rejected = Promise.reject(new Error('offline'));
+    rejected.catch(() => {});
+    const fetchMock = vi.fn(() => rejected);
     vi.stubGlobal('fetch', fetchMock);
     const { result } = renderHook(() => useSchoolHolidays(2027, true));
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    await act(async () => {
+      await rejected.catch(() => {});
+    });
     expect(result.current.get('2027-03-29')).toEqual(['SN']);
   });
 
