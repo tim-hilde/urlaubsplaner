@@ -7,6 +7,7 @@ import { Month } from './components/Month';
 import { Bridges } from './components/Bridges';
 import { Legend } from './components/Legend';
 import { useHolidays } from './lib/holidays/useHolidays';
+import { useSchoolHolidays } from './lib/schoolHolidays/useSchoolHolidays';
 import { computeBridges } from './lib/bridges';
 import { dowMonFirst, rangeIsos } from './lib/dates';
 import {
@@ -49,6 +50,9 @@ function loadData(): SyncDoc {
 export function App() {
   const [year, setYear] = useState<number>(() => loadJSON('year', new Date().getFullYear()));
   const [theme, setTheme] = useState<ThemeMode>(() => loadJSON<ThemeMode>('theme', 'system'));
+  const [showSchoolHolidays, setShowSchoolHolidays] = useState<boolean>(() =>
+    loadJSON('showSchoolHolidays', false)
+  );
   const [data, setData] = useState<SyncDoc>(loadData);
   const dataRef = useRef(data);
 
@@ -86,6 +90,7 @@ export function App() {
   useEffect(() => saveJSON('year', year), [year]);
   useEffect(() => saveJSON('state', state), [state]);
   useEffect(() => saveJSON('theme', theme), [theme]);
+  useEffect(() => saveJSON('showSchoolHolidays', showSchoolHolidays), [showSchoolHolidays]);
   useEffect(() => saveJSON('vacByYear', vacByYear), [vacByYear]);
   useEffect(() => {
     saveJSON('quotaByYear', quotaByYear);
@@ -107,6 +112,8 @@ export function App() {
   }, [theme]);
 
   const { data: holidayMap, status, error, fetchedAt, refresh } = useHolidays(year, state);
+
+  const schoolHolidays = useSchoolHolidays(year, showSchoolHolidays);
 
   const yearKey = String(year);
   const vac = vacByYear[yearKey] ?? {};
@@ -330,7 +337,12 @@ export function App() {
         />
       )}
 
-      <Legend onReset={resetYear} onRefreshHolidays={refresh} />
+      <Legend
+        schoolHolidays={showSchoolHolidays}
+        onToggleSchoolHolidays={() => setShowSchoolHolidays((v) => !v)}
+        onReset={resetYear}
+        onRefreshHolidays={refresh}
+      />
 
       <Bridges bridges={bridges} vac={vac} onApply={applyBridge} />
 
@@ -350,6 +362,7 @@ export function App() {
             monthIndex={mi}
             name={name}
             holidayMap={holidayMap}
+            schoolHolidays={schoolHolidays}
             vac={vac}
             onToggle={toggleDay}
             urlaubCount={monthUsed[mi]}

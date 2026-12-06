@@ -13,6 +13,7 @@
     --gold-fill:    #d9b35a;
     --gold-soft:    rgba(160, 122, 31, 0.14);
     --weekend:      #8a8170;
+    --sf:           #4f7396;
 
     --grain:           rgba(20, 17, 13, 0.035);
     --we-bg:           rgba(20, 17, 13, 0.025);
@@ -42,6 +43,7 @@
     --gold-fill: #d9b35a;
     --gold-soft: rgba(217, 179, 90, 0.14);
     --weekend:   #9a8f7a;
+    --sf:        #86a9c9;
 
     --grain:           rgba(232, 223, 205, 0.05);
     --we-bg:           rgba(232, 223, 205, 0.04);
@@ -392,6 +394,7 @@
     touch-action: manipulation;
   }
   .day.empty { cursor: default; }
+  .day.school { box-shadow: inset 0 -2px 0 var(--sf); }
   .day.weekend {
     color: var(--weekend);
     background: var(--we-bg);
@@ -523,9 +526,11 @@
   .legend .sw-hol { background: var(--rot-soft); border-color: transparent; }
   .legend .sw-we { background: var(--sw-we-bg); }
   .legend .sw-today { border-color: var(--ink); border-width: 2px; }
+  .legend .sw-sf { box-shadow: inset 0 -2px 0 var(--sf); }
   .legend .actions {
     margin-left: auto;
     display: flex;
+    flex-wrap: wrap;
     gap: 16px;
   }
   .legend button {

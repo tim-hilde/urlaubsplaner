@@ -1,5 +1,7 @@
 import { isoOf, dowMonFirst, todayISO } from '../lib/dates';
-import type { HolidayMap } from '../lib/holidays/types';
+import { BUNDESLAENDER, stateName } from '../lib/holidays/states';
+import type { BundeslandCode, HolidayMap } from '../lib/holidays/types';
+import type { SchoolHolidayMap } from '../lib/schoolHolidays/api';
 import type { VacationMap } from '../lib/vacation';
 
 interface MonthProps {
@@ -7,6 +9,7 @@ interface MonthProps {
   monthIndex: number;
   name: string;
   holidayMap: HolidayMap;
+  schoolHolidays: SchoolHolidayMap;
   vac: VacationMap;
   onToggle: (iso: string) => void;
   urlaubCount: number;
@@ -14,6 +17,12 @@ interface MonthProps {
 
 const DOW = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 const numberFormat = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
+
+function schoolLine(states: BundeslandCode[] | undefined): string | null {
+  if (!states || states.length === 0) return null;
+  if (states.length === BUNDESLAENDER.length) return 'Schulferien in allen Bundesländern';
+  return `Schulferien: ${states.map(stateName).join(', ')}`;
+}
 
 type Cell =
   | { empty: true; key: string }
@@ -25,10 +34,11 @@ type Cell =
       weekend: boolean;
       holiday: string | null;
       urlaub: 'full' | 'half' | null;
+      school: string | null;
       today: boolean;
     };
 
-export function Month({ year, monthIndex, name, holidayMap, vac, onToggle, urlaubCount }: MonthProps) {
+export function Month({ year, monthIndex, name, holidayMap, schoolHolidays, vac, onToggle, urlaubCount }: MonthProps) {
   const first = new Date(year, monthIndex, 1);
   const lead = dowMonFirst(first);
   const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
@@ -48,6 +58,7 @@ export function Month({ year, monthIndex, name, holidayMap, vac, onToggle, urlau
       weekend: dow >= 5,
       holiday: holidayMap.get(iso) ?? null,
       urlaub: vac[iso] ?? null,
+      school: schoolLine(schoolHolidays.get(iso)),
       today: iso === today,
     });
   }
@@ -82,10 +93,11 @@ export function Month({ year, monthIndex, name, holidayMap, vac, onToggle, urlau
             c.weekend ? 'weekend' : '',
             c.holiday ? 'holiday' : '',
             c.urlaub ? `urlaub ${c.urlaub}` : '',
+            c.school ? 'school' : '',
             c.today ? 'today' : '',
           ].filter(Boolean).join(' ');
 
-          const title = c.holiday
+          const baseTitle = c.holiday
             ? `${c.iso} — ${c.holiday}`
             : c.weekend
             ? `${c.iso} — Wochenende`
@@ -94,6 +106,7 @@ export function Month({ year, monthIndex, name, holidayMap, vac, onToggle, urlau
             : c.urlaub === 'half'
             ? `${c.iso} — Urlaub (halber Tag, klicken zum Entfernen)`
             : `${c.iso} — Klicken für Urlaub`;
+          const title = c.school ? `${baseTitle}\n${c.school}` : baseTitle;
 
           return (
             <div
