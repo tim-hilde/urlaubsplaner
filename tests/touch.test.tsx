@@ -43,8 +43,8 @@ function touchDown(iso: string, x = 100, y = 100, extra: PointerEventInit = {}) 
   fireEvent.pointerDown(getCell(iso), { clientX: x, clientY: y, pointerId: 1, pointerType: 'touch', ...extra });
 }
 
-function touchMove(x: number, y: number) {
-  fireEvent.pointerMove(window, { clientX: x, clientY: y, buttons: 1, pointerId: 1, pointerType: 'touch' });
+function touchMove(x: number, y: number, pointerType = 'touch') {
+  fireEvent.pointerMove(window, { clientX: x, clientY: y, buttons: 1, pointerId: 1, pointerType });
 }
 
 function touchUp(x = 100, y = 100) {
@@ -96,6 +96,68 @@ describe('touch selection', () => {
     touchDown('2026-02-03');
     advance(500);
     expectUrlaub('2026-02-03', true);
+
+    touchMove(300, 100);
+    expectUrlaub('2026-02-03', true);
+    expectUrlaub('2026-02-04', true);
+    expectUrlaub('2026-02-05', true);
+    touchUp(300, 100);
+
+    fireEvent.click(getCell('2026-02-03'));
+    expect(getCell('2026-02-03').className).toContain('urlaub full');
+  });
+
+  it('a pen long press marks the start day and dragging marks the range', async () => {
+    seed(2026, {});
+    await renderApp();
+    stubElementFromPoint({ '100,100': '2026-02-03', '300,100': '2026-02-05' });
+
+    touchDown('2026-02-03', 100, 100, { pointerType: 'pen' });
+    advance(500);
+    expectUrlaub('2026-02-03', true);
+
+    touchMove(300, 100, 'pen');
+    expectUrlaub('2026-02-04', true);
+    expectUrlaub('2026-02-05', true);
+  });
+
+  it('a long press on a marked day removes it and dragging removes the range', async () => {
+    seed(2026, { '2026-02-03': 'full', '2026-02-04': 'full', '2026-02-05': 'full' });
+    await renderApp();
+    stubElementFromPoint({ '100,100': '2026-02-03', '300,100': '2026-02-05' });
+
+    touchDown('2026-02-03');
+    advance(500);
+    expectUrlaub('2026-02-03', false);
+    expectUrlaub('2026-02-04', true);
+
+    touchMove(300, 100);
+    expectUrlaub('2026-02-04', false);
+    expectUrlaub('2026-02-05', false);
+    touchUp(300, 100);
+  });
+
+  it('a second pointer cannot paint or end an active long-press range', async () => {
+    seed(2026, {});
+    await renderApp();
+    stubElementFromPoint({
+      '100,100': '2026-02-03',
+      '200,100': '2026-02-04',
+      '300,100': '2026-02-05',
+      '500,100': '2026-02-20',
+    });
+
+    touchDown('2026-02-03');
+    advance(500);
+    touchMove(200, 100);
+    expectUrlaub('2026-02-04', true);
+
+    touchDown('2026-02-20', 500, 100, { pointerId: 2, isPrimary: false });
+    fireEvent.pointerMove(window, { clientX: 500, clientY: 100, buttons: 1, pointerId: 2, pointerType: 'touch' });
+    fireEvent.pointerUp(window, { clientX: 500, clientY: 100, pointerId: 2, pointerType: 'touch' });
+    expectUrlaub('2026-02-20', false);
+    expectUrlaub('2026-02-10', false);
+    expectUrlaub('2026-02-05', false);
 
     touchMove(300, 100);
     expectUrlaub('2026-02-03', true);

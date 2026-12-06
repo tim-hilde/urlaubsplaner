@@ -186,6 +186,8 @@ export function App() {
   const rangeActiveRef = useRef(false);
   const suppressClickRef = useRef(false);
 
+  useEffect(() => () => dragCleanupRef.current?.(), []);
+
   useEffect(() => {
     const grid = gridRef.current;
     if (!grid) return;
@@ -198,11 +200,11 @@ export function App() {
   }, []);
 
   const handleGridPointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    const isTouch = e.pointerType === 'touch' || e.pointerType === 'pen';
+    if (isTouch && !e.isPrimary) return;
     suppressClickRef.current = false;
     const cell = (e.target as HTMLElement).closest<HTMLElement>('[data-iso]');
     if (!cell) return;
-    const isTouch = e.pointerType === 'touch';
-    if (isTouch && !e.isPrimary) return;
     // A pointerup can be missed when releasing outside the window — drop stale listeners.
     dragCleanupRef.current?.();
     const startIso = cell.dataset.iso ?? '';
@@ -222,10 +224,12 @@ export function App() {
     if (isTouch) {
       const startX = e.clientX;
       const startY = e.clientY;
+      const pointerId = e.pointerId;
       const paint = vac[startIso] ? 'remove' : 'full';
       touchPressRef.current = true;
 
       const onMove = (ev: PointerEvent) => {
+        if (ev.pointerId !== pointerId) return;
         if (dragRef.current) {
           extendRange(ev);
         } else if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > LONG_PRESS_SLOP_PX) {
@@ -242,18 +246,21 @@ export function App() {
       function onEnd() {
         window.clearTimeout(timer);
         window.removeEventListener('pointermove', onMove);
-        window.removeEventListener('pointerup', onEnd);
-        window.removeEventListener('pointercancel', onEnd);
+        window.removeEventListener('pointerup', onPointerEnd);
+        window.removeEventListener('pointercancel', onPointerEnd);
         dragRef.current = null;
         rangeActiveRef.current = false;
         touchPressRef.current = false;
         dragCleanupRef.current = null;
       }
 
+      const onPointerEnd = (ev: PointerEvent) => {
+        if (ev.pointerId === pointerId) onEnd();
+      };
       dragCleanupRef.current = onEnd;
       window.addEventListener('pointermove', onMove);
-      window.addEventListener('pointerup', onEnd);
-      window.addEventListener('pointercancel', onEnd);
+      window.addEventListener('pointerup', onPointerEnd);
+      window.addEventListener('pointercancel', onPointerEnd);
       return;
     }
 
